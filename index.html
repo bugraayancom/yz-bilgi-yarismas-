@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🤖 YZ Bilgi Yarışması</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:     #080520;
+      --purple: #8B5CF6;
+      --cyan:   #06B6D4;
+      --green:  #10B981;
+      --red:    #EF4444;
+      --gold:   #F59E0B;
+      --text:   #F1F5F9;
+      --muted:  #94A3B8;
+      --card:   rgba(255,255,255,0.06);
+      --border: rgba(255,255,255,0.11);
+      --r:      276.46; /* 2π×44 */
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── STARFIELD ── */
+    #starCanvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+    /* ── LAYOUT ── */
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 20px 16px 50px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .screen { display:none; width:100%; }
+    .screen.on {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: fadeUp .4s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(28px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── GLASS CARD ── */
+    .glass {
+      background: var(--card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      border-radius: 26px;
+      padding: 32px 28px;
+      width: 100%;
+    }
+
+    /* ── INTRO ── */
+    .logo {
+      font-size: clamp(3em,14vw,5.5em);
+      text-align: center;
+      display: block;
+      animation: float 3s ease-in-out infinite;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 22px rgba(139,92,246,.6));
+    }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-14px)} }
+
+    .glow-title {
+      font-size: clamp(1.6em,7vw,2.8em);
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg,#A78BFA,#06B6D4);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 6px;
+    }
+    .sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: .95em;
+      font-weight: 700;
+      margin-bottom: 26px;
+    }
+
+    .field label {
+      display: block;
+      font-size: .82em;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 8px;
+    }
+    .field input {
+      width: 100%;
+      background: rgba(255,255,255,.08);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 1.1em;
+      font-weight: 800;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      margin-bottom: 18px;
+    }
+    .field input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 20px rgba(139,92,246,.25);
+    }
+    .field input::placeholder { color: rgba(255,255,255,.25); }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 22px;
+      font-size: 1.05em;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+      width: 100%;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      letter-spacing: .02em;
+    }
+    .btn:hover  { transform:translateY(-2px); }
+    .btn:active { transform:translateY(0); opacity:.88; }
+
+    .btn-main {
+      background: linear-gradient(135deg,#7C3AED,#06B6D4);
+      color: #fff;
+      box-shadow: 0 0 32px rgba(124,58,237,.45);
+      font-size: 1.15em;
+      padding: 17px;
+      margin-bottom: 12px;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 2px solid var(--border);
+    }
+    .btn-ghost:hover { border-color:var(--purple); color:var(--text); }
+    .btn-danger {
+      background: linear-gradient(135deg,#DC2626,#9B1C1C);
+      color:#fff;
+      box-shadow: 0 0 22px rgba(220,38,38,.35);
+      margin-top: 12px;
+    }
+
+    /* ── HUD ── */
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .hud-pill {
+      background: rgba(255,255,255,.08);
+      border-radius: 50px;
+      padding: 8px 18px;
+      font-weight: 900;
+      font-size: 1.05em;
+      white-space: nowrap;
+    }
+    .hud-q { color:var(--muted); font-weight:800; font-size:.95em; }
+    .combo-pill {
+      background: linear-gradient(135deg,#F59E0B,#F97316);
+      border-radius: 50px;
+      padding: 7px 16px;
+      font-weight: 900;
+      font-size: .9em;
+      display: none;
+      white-space: nowrap;
+      box-shadow: 0 0 18px rgba(249,115,22,.45);
+    }
+    .combo-pill.show { display:block; animation:comboPop .3s ease; }
+    @keyframes comboPop { 0%{transform:scale(.5)} 65%{transform:scale(1.25)} 100%{transform:scale(1)} }
+
+    /* ── PROGRESS ── */
+    .prog-track {
+      width: 100%;
+      height: 5px;
+      background: rgba(255,255,255,.09);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg,#7C3AED,#06B6D4);
+      border-radius: 10px;
+      transition: width .5s ease;
+    }
+
+    /* ── TIMER RING ── */
+    .timer-wrap { position:relative; display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+    .timer-svg  { filter:drop-shadow(0 0 10px rgba(6,182,212,.55)); }
+    .timer-num  {
+      position: absolute;
+      font-size: 1.9em;
+      font-weight: 900;
+      transition: color .3s;
+      text-shadow: 0 0 12px currentColor;
+    }
+
+    /* ── QUESTION ── */
+    .q-card {
+      background: rgba(255,255,255,.065);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      padding: 22px 20px;
+      margin-bottom: 14px;
+      width: 100%;
+      text-align: center;
+      font-size: clamp(.98em,3.2vw,1.18em);
+      font-weight: 800;
+      line-height: 1.6;
+      animation: slideQ .35s ease;
+    }
+    @keyframes slideQ {
+      from { opacity:0; transform:translateX(36px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    .q-card.shake { animation:shake .45s ease; }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)}
+      20%{transform:translateX(-9px)}
+      40%{transform:translateX(9px)}
+      60%{transform:translateX(-6px)}
+      80%{transform:translateX(6px)}
+    }
+
+    /* ── ANSWERS ── */
+    .ans-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .ans-btn {
+      background: rgba(255,255,255,.07);
+      border: 2px solid rgba(255,255,255,.11);
+      border-radius: 15px;
+      padding: 16px 13px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: clamp(.82em,2.4vw,.94em);
+      font-weight: 800;
+      color: var(--text);
+      text-align: center;
+      transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
+      line-height: 1.45;
+    }
+    .ans-btn:hover:not([disabled]) {
+      transform: translateY(-3px);
+      background: rgba(124,58,237,.28);
+      border-color: var(--purple);
+      box-shadow: 0 0 20px rgba(124,58,237,.3);
+    }
+    .ans-btn.correct {
+      background: rgba(16,185,129,.25);
+      border-color: var(--green);
+      box-shadow: 0 0 22px rgba(16,185,129,.45);
+      animation: correctPop .5s ease;
+    }
+    @keyframes correctPop { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+    .ans-btn.wrong {
+      background: rgba(239,68,68,.2);
+      border-color: var(--red);
+      box-shadow: 0 0 16px rgba(239,68,68,.3);
+    }
+    .ans-btn[disabled] { cursor:default; }
+
+    /* ── FACT BOX ── */
+    .fact-box {
+      display: none;
+      width: 100%;
+      background: rgba(245,158,11,.1);
+      border: 1px solid rgba(245,158,11,.28);
+      border-radius: 14px;
+      padding: 13px 17px;
+      font-size: .87em;
+      font-weight: 700;
+      color: #FDE68A;
+      line-height: 1.6;
+      animation: fadeUp .3s ease;
+    }
+    .fact-box.show { display:block; }
+
+    /* ── RESULT ── */
+    .big-robot {
+      font-size: clamp(4em,18vw,6em);
+      animation: float 3s ease-in-out infinite;
+      margin: 12px 0 4px;
+      filter: drop-shadow(0 0 18px rgba(139,92,246,.6));
+    }
+    .big-score {
+      font-size: clamp(2.8em,12vw,4.2em);
+      font-weight: 900;
+      background: linear-gradient(135deg,#F59E0B,#F97316);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1;
+    }
+    .grade-line {
+      font-size: 1.1em;
+      font-weight: 800;
+      color: var(--muted);
+      margin: 6px 0 18px;
+    }
+    .stat-row {
+      display: grid;
+      grid-template-columns: repeat(3,1fr);
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 8px;
+      text-align: center;
+    }
+    .stat-v { font-size: 1.55em; font-weight:900; display:block; }
+    .stat-l { font-size: .75em; font-weight:800; color:var(--muted); display:block; margin-top:3px; }
+    .rank-strip {
+      background: rgba(245,158,11,.12);
+      border: 1px solid rgba(245,158,11,.28);
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: .97em;
+      font-weight: 800;
+      color: #FDE68A;
+      width: 100%;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .new-record {
+      display: none;
+      width: 100%;
+      text-align: center;
+      font-size: 1.05em;
+      font-weight: 900;
+      color: #FDE68A;
+      background: rgba(245,158,11,.15);
+      border: 1px solid rgba(245,158,11,.35);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+      animation: glow 1.2s ease-in-out infinite alternate;
+    }
+    .new-record.show { display:block; }
+    @keyframes glow {
+      from { box-shadow:0 0 8px rgba(245,158,11,.3); }
+      to   { box-shadow:0 0 24px rgba(245,158,11,.7); }
+    }
+
+    /* ── LEADERBOARD ── */
+    .board-title {
+      font-size: 1.7em;
+      font-weight: 900;
+      text-align: center;
+      background: linear-gradient(135deg,#F59E0B,#F97316);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 18px;
+    }
+    .board-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,.05);
+      border: 1px solid transparent;
+      transition: background .2s;
+    }
+    .board-row.me {
+      background: rgba(124,58,237,.22);
+      border-color: var(--purple);
+      box-shadow: 0 0 16px rgba(124,58,237,.25);
+    }
+    .bd-rank { font-size:1.3em; min-width:36px; }
+    .bd-name { font-weight:800; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .bd-score { font-weight:900; color:var(--gold); font-size:1.02em; white-space:nowrap; }
+    .bd-date  { font-size:.75em; color:var(--muted); white-space:nowrap; }
+    .board-empty { text-align:center; color:var(--muted); font-weight:700; padding:36px; }
+    .board-clear { font-size:.78em; color:var(--red); cursor:pointer; background:none; border:none; font-family:inherit; font-weight:800; margin-top:6px; opacity:.7; }
+    .board-clear:hover { opacity:1; }
+
+    /* ── FLASH / FX ── */
+    #flash { position:fixed; inset:0; pointer-events:none; z-index:997; opacity:0; }
+    #flash.g { background:rgba(16,185,129,.14); animation:fl .55s ease; }
+    #flash.r { background:rgba(239,68,68,.14);  animation:fl .55s ease; }
+    @keyframes fl { 0%,100%{opacity:0} 30%{opacity:1} }
+
+    #particles { position:fixed; inset:0; pointer-events:none; z-index:998; }
+    .pt {
+      position:absolute; border-radius:50%; pointer-events:none;
+      animation:ptFly linear forwards;
+    }
+    @keyframes ptFly {
+      0%   { transform:translate(0,0) scale(1); opacity:1; }
+      100% { transform:translate(var(--dx),var(--dy)) scale(0); opacity:0; }
+    }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:480px){
+      .glass         { padding:22px 14px; }
+      .ans-grid      { grid-template-columns:1fr; }
+      .stat-row      { grid-template-columns:1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="starCanvas"></canvas>
+<div id="flash"></div>
+<div id="particles"></div>
+
+<div class="wrap">
+
+  <!-- ══════════ INTRO ══════════ -->
+  <div class="screen on" id="s-intro">
+    <span class="logo">🤖</span>
+    <h1 class="glow-title">YZ Bilgi Yarışması</h1>
+    <p class="sub">Yapay zeka hakkında ne kadar bilgi sahibisin?<br>Süre dolmadan cevapla, combo yap, rekor kır!</p>
+    <div class="glass">
+      <div class="field">
+        <label>Adını Gir</label>
+        <input type="text" id="nameInput" placeholder="Adın veya takma adın…" maxlength="18" autocomplete="off" />
+      </div>
+      <button class="btn btn-main" onclick="startGame()">🚀 Yarışmaya Başla!</button>
+      <button class="btn btn-ghost" onclick="goBoard()">🏆 Liderlik Tablosu</button>
+    </div>
+  </div>
+
+  <!-- ══════════ QUIZ ══════════ -->
+  <div class="screen" id="s-quiz">
+    <div class="hud">
+      <div class="hud-pill" id="hudScore">⭐ 0</div>
+      <div class="hud-q"    id="hudQ">1 / 10</div>
+      <div class="combo-pill" id="comboPill">🔥 2× Combo</div>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+
+    <div class="timer-wrap">
+      <svg class="timer-svg" width="104" height="104" viewBox="0 0 104 104">
+        <circle cx="52" cy="52" r="44" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="9"/>
+        <circle cx="52" cy="52" r="44" fill="none" stroke="#06B6D4" stroke-width="9"
+          stroke-dasharray="276.46" stroke-dashoffset="0"
+          stroke-linecap="round" transform="rotate(-90 52 52)" id="timerRing"/>
+      </svg>
+      <span class="timer-num" id="timerNum">15</span>
+    </div>
+
+    <div class="q-card" id="qCard">Soru yükleniyor…</div>
+    <div class="ans-grid" id="ansGrid"></div>
+    <div class="fact-box" id="factBox"></div>
+  </div>
+
+  <!-- ══════════ RESULT ══════════ -->
+  <div class="screen" id="s-result">
+    <span class="big-robot" id="resRobot">🤖</span>
+    <div class="big-score"  id="resScore">0</div>
+    <div class="grade-line" id="resGrade"></div>
+    <div class="stat-row">
+      <div class="stat-box"><span class="stat-v" id="stC">0</span><span class="stat-l">✅ Doğru</span></div>
+      <div class="stat-box"><span class="stat-v" id="stW">0</span><span class="stat-l">❌ Yanlış</span></div>
+      <div class="stat-box"><span class="stat-v" id="stB">×1</span><span class="stat-l">🔥 En Combo</span></div>
+    </div>
+    <div class="new-record" id="newRecord">🏆 YENİ REKOR! Tebrikler! 🎉</div>
+    <div class="rank-strip" id="rankStrip"></div>
+    <button class="btn btn-main" onclick="startGame()" style="margin-bottom:10px">🔄 Tekrar Oyna</button>
+    <button class="btn btn-ghost" onclick="goBoard()">🏆 Liderlik Tablosu</button>
+  </div>
+
+  <!-- ══════════ LEADERBOARD ══════════ -->
+  <div class="screen" id="s-board">
+    <div class="board-title">🏆 Liderlik Tablosu</div>
+    <div id="boardList" style="width:100%"></div>
+    <button class="btn btn-ghost" style="margin-top:16px" onclick="goIntro()">← Geri</button>
+    <button class="board-clear" onclick="clearBoard()">🗑 Tabloyu Sıfırla</button>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+/* ══════════════════════════════════════════════════
+   STARFIELD
+══════════════════════════════════════════════════ */
+const cv = document.getElementById('starCanvas');
+const cx = cv.getContext('2d');
+let stars = [];
+
+function initStars() {
+  cv.width  = innerWidth;
+  cv.height = innerHeight;
+  stars = Array.from({ length: 140 }, () => ({
+    x: Math.random() * cv.width,
+    y: Math.random() * cv.height,
+    r: .3 + Math.random() * 1.6,
+    t: Math.random() * Math.PI * 2,
+    s: .004 + Math.random() * .009,
+  }));
+}
+function drawStars() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  stars.forEach(s => {
+    s.t += s.s;
+    const a = .2 + .6 * Math.sin(s.t);
+    cx.beginPath();
+    cx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    cx.fillStyle = `rgba(255,255,255,${a})`;
+    cx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+window.addEventListener('resize', initStars);
+initStars(); drawStars();
+
+/* ══════════════════════════════════════════════════
+   AUDIO (Web Audio API)
+══════════════════════════════════════════════════ */
+let aCtx;
+function ac() {
+  if (!aCtx) aCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return aCtx;
+}
+function tone(freq, type, dur, vol = .22) {
+  try {
+    const c = ac(), o = c.createOscillator(), g = c.createGain();
+    o.connect(g); g.connect(c.destination);
+    o.type = type;
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    g.gain.setValueAtTime(vol, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+    o.start(); o.stop(c.currentTime + dur);
+  } catch(_) {}
+}
+const sfx = {
+  correct() { tone(523,'sine',.12,.2); setTimeout(()=>tone(659,'sine',.12,.2),110); setTimeout(()=>tone(784,'sine',.28,.25),220); },
+  wrong()   { tone(220,'sawtooth',.28,.2); setTimeout(()=>tone(180,'sawtooth',.22,.15),200); },
+  tick()    { tone(1200,'square',.04,.06); },
+  combo()   { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,'sine',.14,.22),i*80)); },
+  end()     { [784,659,523,440].forEach((f,i)=>setTimeout(()=>tone(f,'sine',.18,.2),i*90)); },
+  record()  { [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,'sine',.16,.28),i*80)); },
+};
+
+/* ══════════════════════════════════════════════════
+   QUESTION BANK  (155 soru)
+══════════════════════════════════════════════════ */
+const QB = [
+
+  /* ── TEMEL YZ KAVRAMLARI ── */
+  { q:"YZ kısaltması neyi ifade eder?", opts:["Yıldız Zaman","Yapay Zeka","Yeni Zirve","Yüklü Zevk"], ans:1, fact:"💡 YZ = Yapay Zeka! Makinelerin insan gibi öğrenmesini sağlayan teknolojidir." },
+  { q:"İngilizce 'Artificial Intelligence' ne anlama gelir?", opts:["Gerçek Zeka","Yapay Zeka","Dijital Bellek","Sanal Asistan"], ans:1, fact:"💡 AI = Artificial Intelligence = Yapay Zeka. Dünyanın her yerinde bu kısaltma kullanılır!" },
+  { q:"Yapay zeka için en doğru tanım hangisidir?", opts:["Bir robot türü","Makinelerin insan gibi öğrenmesi ve karar vermesi","Sadece internet uygulaması","Bir oyun konsolu"], ans:1, fact:"💡 YZ; öğrenme, akıl yürütme ve problem çözme yeteneği kazanan bilgisayar sistemleridir." },
+  { q:"Yapay zeka nasıl öğrenir?", opts:["Uyuyarak","Güneş enerjisiyle","Büyük miktarda veri inceleyerek","Dua ederek"], ans:2, fact:"💡 YZ, milyonlarca veri (fotoğraf, metin, ses) inceleyerek kendini eğitir!" },
+  { q:"Yapay zekanın gerçek duyguları var mıdır?", opts:["Evet, tüm duyguları var","Hayır, gerçek duyguları yoktur","Sadece mutlu olabilir","Sadece üzülür"], ans:1, fact:"💡 YZ duyguları taklit edebilir ama gerçekten hissetmez — bu çok önemli bir fark!" },
+  { q:"Yapay zeka hata yapabilir mi?", opts:["Hayır, hiç hata yapmaz","Evet, hata yapabilir","Sadece matematikte hata yapar","Asla yanılmaz"], ans:1, fact:"💡 YZ da yanılabilir! Bu yüzden insanların denetlemesi çok önemlidir." },
+  { q:"Robot ile yapay zekanın temel farkı nedir?", opts:["Fark yoktur","Robotlar fiziksel, YZ yazılımdır","Robotlar daha akıllıdır","YZ daha hızlı koşar"], ans:1, fact:"💡 Robotlar fiziksel makinelerdir; YZ ise yazılımdır. Bazen birlikte kullanılırlar!" },
+  { q:"Makine öğrenmesi ne demektir?", opts:["Makinelerin okul okuması","Bilgisayarların veriden öğrenmesi","Robotların yürümesi","Makinelerin haberleşmesi"], ans:1, fact:"💡 Makine öğrenmesi, bilgisayarların deneyimden öğrenme yeteneğidir!" },
+  { q:"Yapay zekanın eğitilmesi için en çok ne gereklidir?", opts:["Güneş ışığı","Büyük miktarda veri","Kağıt ve kalem","Oksijen"], ans:1, fact:"💡 YZ'yı eğitmek için çok büyük miktarda kaliteli veri (data) gerekir!" },
+  { q:"'Derin öğrenme' (Deep Learning) nedir?", opts:["Denizde öğrenmek","Beyin taklidi yapan çok katmanlı YZ","Kitap ezberlemek","Uyku sırasında öğrenmek"], ans:1, fact:"💡 Derin öğrenme, insan beynindeki sinir ağlarından ilham alan çok katmanlı YZ modelidir!" },
+  { q:"Yapay sinir ağları neyi taklit eder?", opts:["Kan damarlarını","İnsan beynini","Kas sistemini","Sindirim sistemini"], ans:1, fact:"💡 Yapay sinir ağları, insan beynindeki nöronlardan ilham alınarak tasarlanmıştır!" },
+  { q:"Chatbot nedir?", opts:["Robot oyuncak","Yazılı konuşabilen YZ programı","Sosyal medya uygulaması","Bilgisayar oyunu"], ans:1, fact:"💡 Chatbot, seninle yazışabilen bir YZ programıdır. Web sitelerinde sık kullanılır!" },
+  { q:"'Algoritma' ne demektir?", opts:["Bir müzik aleti","Bir problemi çözmek için adım adım talimatlar","Bilgisayar ekranı","İnternet bağlantısı"], ans:1, fact:"💡 Algoritma, bir görevi tamamlamak için takip edilen adımlar dizisidir. Tarifler de bir algoritmadır!" },
+  { q:"YZ kullanan biri ne yapmalıdır?", opts:["Her söylediğine inanmalı","Bilgileri mutlaka kontrol etmeli","YZ'yı asla kullanmamalı","Her şeyi paylaşmalı"], ans:1, fact:"💡 YZ bazen yanlış bilgi verebilir. Eleştirel düşünmek ve kontrol etmek şarttır!" },
+  { q:"Hangi kavram bilgisayarın insan gibi düşünüp düşünemeyeceğini test eder?", opts:["Moore Yasası","Turing Testi","Pascal Kuralı","Edison Deneyi"], ans:1, fact:"💡 Turing Testi, 1950'de Alan Turing tarafından tasarlandı. Makine insan gibi konuşabilirse geçer!" },
+  { q:"'Veri' (data) nedir?", opts:["Bir tür yiyecek","Bilgisayarların işlediği bilgiler","Elektrik tipi","İnternet kablosu"], ans:1, fact:"💡 Veri; sayılar, metinler, fotoğraflar ve sesler gibi her türlü bilgidir. YZ'nın besin kaynağıdır!" },
+  { q:"YZ'da 'eğitim seti' ne demektir?", opts:["Spor ekipmanları","YZ'yı eğitmek için kullanılan örnek veriler","Okul defteri","Bilgisayar kasası"], ans:1, fact:"💡 Eğitim seti, YZ modelini öğretmek için kullanılan örneklerden oluşur. Ne kadar çok, o kadar iyi!" },
+  { q:"'Büyük Dil Modeli' (LLM) ne iş yapar?", opts:["Büyük veritabanlarını yönetir","Metin anlama ve üretme işlemleri yapar","Görüntü düzenler","Ses kaydeder"], ans:1, fact:"💡 GPT gibi Büyük Dil Modelleri, milyarlarca metin okuyarak dil anlama ve üretme öğrenir!" },
+  { q:"ChatGPT gibi modeller neden bazen yanlış cevap verir?", opts:["İnternet bağlantısı yok","Eğitim verisindeki eksiklikler","Pil azalması","Ekran sorunları"], ans:1, fact:"💡 Büyük dil modelleri, eğitim verilerindeki hataları öğrenebilir. Bu yüzden kontrol şart!" },
+  { q:"'Zayıf YZ' (Narrow AI) ne demektir?", opts:["Her şey bilen makine","Sadece belirli bir görevde uzmanlaşmış YZ","İnsan gibi düşünen robot","Kendi kendini programlayan bilgisayar"], ans:1, fact:"💡 Zayıf YZ, yalnızca belirli bir görevde uzmanlaşmış YZ'dır. Şu an tüm YZ'lar bu kategoridedir!" },
+
+  /* ── YZ TARİHİ & ÖNCÜLERİ ── */
+  { q:"İlk bilgisayar programcısı olarak kabul edilen kişi kimdir?", opts:["Albert Einstein","Ada Lovelace","Isaac Newton","Marie Curie"], ans:1, fact:"💡 Ada Lovelace, 1840'larda ilk algoritmaları yazan ve bilgisayar programcılığının öncüsüdür!" },
+  { q:"'Yapay Zeka' terimini ilk kez kim kullandı?", opts:["Alan Turing","John McCarthy","Nikola Tesla","Bill Gates"], ans:1, fact:"💡 John McCarthy, 1956'da 'Yapay Zeka' terimini icat etti ve YZ'nın kurucusu sayılır!" },
+  { q:"Alan Turing hangi alanda önemli çalışmalar yaptı?", opts:["Uzay araştırmaları","Bilgisayar bilimi ve yapay zeka","Tıp ve cerrahi","Deniz biyolojisi"], ans:1, fact:"💡 Alan Turing, modern bilgisayarın ve yapay zekanın temelini atan İngiliz matematikçidir!" },
+  { q:"IBM Deep Blue hangi oyunda dünya şampiyonunu yendi?", opts:["Futbol","Satranç","Basketbol","Tenis"], ans:1, fact:"💡 IBM'in Deep Blue'su, 1997'de satranç şampiyonu Kasparov'u yenerek tarihe geçti!" },
+  { q:"AlphaGo hangi oyunda insanı yendi?", opts:["Satranç","Tavla","Go","Dama"], ans:2, fact:"💡 Google DeepMind'ın AlphaGo'su, 2016'da Go oyununda dünya şampiyonunu yendi!" },
+  { q:"İlk ticari bilgisayarlar hangi on yılda piyasaya çıktı?", opts:["1920'ler","1950'ler","1980'ler","2000'ler"], ans:1, fact:"💡 İlk ticari bilgisayarlar 1950'lerde piyasaya çıktı; dev makinelerdi, bir oda kadar yer kaplardı!" },
+  { q:"'Siri' adlı sesli asistan hangi şirkete aittir?", opts:["Google","Microsoft","Apple","Amazon"], ans:2, fact:"💡 Siri, Apple tarafından geliştirilen yapay zeka destekli sesli asistanıdır!" },
+  { q:"Amazon'un sesli asistanı nasıl adlandırılır?", opts:["Cortana","Siri","Alexa","Bixby"], ans:2, fact:"💡 Amazon Alexa, akıllı hoparlörler aracılığıyla evlerde yaygın olarak kullanılmaktadır!" },
+  { q:"ChatGPT'yi hangi şirket geliştirdi?", opts:["Google","Meta","OpenAI","Microsoft"], ans:2, fact:"💡 ChatGPT, OpenAI tarafından 2022'de piyasaya sürüldü ve kısa sürede milyonlarca kullanıcıya ulaştı!" },
+  { q:"'Robot' kelimesi ilk olarak hangi ülkenin yazarından çıktı?", opts:["Almanya","Amerika","Çek Cumhuriyeti","Japonya"], ans:2, fact:"💡 'Robot' kelimesi, 1920'de Çek yazar Karel Čapek tarafından bir oyunda kullanıldı!" },
+  { q:"'Moore Yasası' ne öngörür?", opts:["İnternetten hız artışı","İşlemci transistör sayısı yaklaşık 2 yılda bir iki katına çıkar","Batarya kapasitesi","Ekran boyutu"], ans:1, fact:"💡 Gordon Moore'un 1965'te öngördüğü bu yasa, onlarca yıl boyunca bilgisayarların hızlanmasını açıkladı!" },
+  { q:"'Turing Ödülü' nedir?", opts:["Bir müzik ödülü","Bilgisayar biliminin Nobel'i sayılan en prestijli ödül","Bir spor yarışması","Matematik olimpiyatı"], ans:1, fact:"💡 Turing Ödülü, bilgisayar bilimindeki en büyük başarıları onurlandıran Nobel'e eşdeğer bir ödüldür!" },
+  { q:"ChatGPT, yayınlandıktan kaç günde 1 milyon kullanıcıya ulaştı?", opts:["100 gün","6 ay","5 gün","1 yıl"], ans:2, fact:"💡 ChatGPT, yayınlandıktan sadece 5 günde 1 milyon kullanıcıya ulaştı. Tarihin rekorunu kırdı!" },
+  { q:"Google'ın YZ araştırma merkezi nasıl adlandırılır?", opts:["Google Labs","Google DeepMind","Google Brain","Google Yapay Zeka"], ans:1, fact:"💡 Google DeepMind, AlphaGo ve Gemini gibi devrim yaratan YZ modellerini geliştiren araştırma merkezidir!" },
+  { q:"Hangi ülke son yıllarda YZ patent sayısında dünya birincisi olmuştur?", opts:["Amerika","Japonya","Çin","Almanya"], ans:2, fact:"💡 Çin, son yıllarda YZ patent sayısında dünya birincisi konumuna yükselmiştir!" },
+
+  /* ── GÜNLÜK HAYATTA YZ ── */
+  { q:"Aşağıdakilerden hangisi bir yapay zeka asistanıdır?", opts:["Çamaşır makinesi","Siri / Google Asistan","Normal ampul","Klasik kalem"], ans:1, fact:"💡 Siri, Google Asistan ve Alexa gibi sesli asistanlar yapay zeka ile çalışır!" },
+  { q:"Müzik uygulamaları şarkı önerirken neyi kullanır?", opts:["Zar atmayı","Yapay zekayı","El ile seçimi","Rastgele sıralama"], ans:1, fact:"💡 Spotify gibi uygulamalar, dinleme alışkanlıklarını analiz eden YZ ile şarkı önerir!" },
+  { q:"YouTube hangi teknolojiyle video önerir?", opts:["Rastgele seçim","Yapay zeka algoritması","Editör kararı","Alfabetik sıra"], ans:1, fact:"💡 YouTube, izleme geçmişini analiz eden YZ ile sana uygun videoları önerir!" },
+  { q:"E-posta spam filtresi nasıl çalışır?", opts:["Rastgele siler","YZ ile gereksiz maili tanır","İnsan elle ayırır","Tarih sırasına göre ayırır"], ans:1, fact:"💡 Spam filtresi, makine öğrenmesiyle milyonlarca e-postadan istenmedik olanları tanır!" },
+  { q:"Akıllı telefonlardaki 'yüz tanıma' kilidi nasıl çalışır?", opts:["Fotoğraf karşılaştırmasıyla","Yapay zeka ile yüz verisi analiz ederek","Parmak izi okuyarak","Şifre kullanarak"], ans:1, fact:"💡 Yüz tanıma, YZ ile yüzünün binlerce noktasını analiz ederek seni tanır!" },
+  { q:"Google Translate hangi teknolojiyi kullanır?", opts:["İnsan çevirmenleri","Yapay zeka / makine öğrenmesi","Sözlük tarama","Ses kaydı"], ans:1, fact:"💡 Google Translate, milyarlarca cümle okuyarak öğrenen YZ modelleri kullanır!" },
+  { q:"Netflix hangi teknolojiyle dizi-film önerir?", opts:["Editörler seçer","Yapay zeka algoritması","Rastgele gösterir","Puan sırasına göre"], ans:1, fact:"💡 Netflix, izleme alışkanlıklarını analiz eden YZ ile kişiselleştirilmiş öneriler sunar!" },
+  { q:"Sürücüsüz (otonom) araçlar ne kullanır?", opts:["Sadece GPS","YZ + sensör + kamera","Yalnızca kamera","Radyo dalgaları"], ans:1, fact:"💡 Otonom araçlar; yapay zeka, sensörler ve kameraları birlikte kullanır!" },
+  { q:"Siber güvenlikte yapay zeka ne işe yarar?", opts:["Bilgisayarı yavaşlatır","Tehditleri anında tespit eder","Oyun oynar","Pil şarj eder"], ans:1, fact:"💡 YZ, siber saldırıları ve şüpheli davranışları gerçek zamanlı olarak tespit edebilir!" },
+  { q:"Akıllı saatler adım sayarken ne kullanır?", opts:["Yer çekimi","Sensörler ve YZ algoritmaları","Kamera","Mikrofon"], ans:1, fact:"💡 Akıllı saatler, sensör verileri + YZ ile adımlarını, kalorisini ve nabzını ölçer!" },
+  { q:"Google arama sonuçlarını sıralamak için ne kullanır?", opts:["Rastgele sıralama","YZ destekli algoritma","Alfabetik sıra","Tarih sırası"], ans:1, fact:"💡 Google, milyarlarca web sayfasını sıralamak için gelişmiş YZ algoritmaları kullanır!" },
+  { q:"Hastanelerde YZ ne işe yarar?", opts:["Yemek pişirmek","Hastalıkları teşhis etmeye yardımcı olmak","Temizlik yapmak","Reçete yazmak"], ans:1, fact:"💡 YZ, röntgen ve MR görüntülerini analiz ederek doktorlara hastalık teşhisinde yardımcı olur!" },
+  { q:"Hangi oyun türünde YZ, bilgisayar düşmanlarını kontrol eder?", opts:["Kart oyunları","Video oyunları (NPC karakterler)","Satranç taşları","Bulmacalar"], ans:1, fact:"💡 Video oyunlarındaki düşman karakterler (NPC), YZ algoritmaları tarafından kontrol edilir!" },
+  { q:"Tarım sektöründe YZ nasıl kullanılır?", opts:["Gübre üretimi","Ekin hastalığını tespit etmek","Su pompası çalıştırma","Traktör boyama"], ans:1, fact:"💡 YZ, uydu görüntülerini analiz ederek ekin hastalıklarını ve sulama ihtiyacını tespit eder!" },
+  { q:"Hava durumu tahmini yaparken ne kullanılır?", opts:["Sadece termometre","YZ destekli meteoroloji modelleri","Rüzgar yönü tahminleri","Geleneksel takvim"], ans:1, fact:"💡 Meteoroloji, binlerce sensörden gelen veriyi işleyen YZ modelleriyle tahmin yapar!" },
+  { q:"'Jeneratif YZ' (Generative AI) ne üretir?", opts:["Elektrik enerjisi","Metin, görüntü, ses ve video gibi yeni içerikler","Temiz su","Güneş enerjisi"], ans:1, fact:"💡 Jeneratif YZ, sıfırdan yeni metin, resim, müzik ve video üretebilen yapay zeka türüdür!" },
+  { q:"Hangi uygulama YZ kullanarak fotoğrafları tanıyıp etiketler?", opts:["Hesap makinesi","Google Fotoğraflar / iPhone Fotoğraflar","Not defteri","Takvim"], ans:1, fact:"💡 Google ve Apple'ın fotoğraf uygulamaları, YZ ile resimlerdeki insan ve yerleri otomatik etiketler!" },
+  { q:"Sesli çeviri yapan uygulamalar hangi teknolojiyi kullanır?", opts:["Ses kaydı","Konuşma tanıma + çeviri YZ'sı","Radyo dalgaları","Elle yazma"], ans:1, fact:"💡 Sesli çeviri uygulamaları, konuşmayı metne çeviren ve ardından çeviri yapan YZ kullanır!" },
+  { q:"Banka uygulamalarında YZ nasıl kullanılır?", opts:["Para basmak","Sahte işlemleri tespit etmek","ATM doldurmak","Kasa açmak"], ans:1, fact:"💡 Bankalar, YZ ile alışılmışın dışındaki işlemleri anında tespit ederek dolandırıcılığı önler!" },
+  { q:"Haber sitelerinde 'kişiselleştirilmiş haber' önerisi nasıl çalışır?", opts:["Editörler seçer","YZ okuma alışkanlıklarını analiz eder","Rastgele gösterilir","Tarih sırasına göre"], ans:1, fact:"💡 Haber siteleri, YZ ile hangi haberleri okuduğunu analiz ederek sana özel içerik sunar!" },
+
+  /* ── YZ NASIL ÇALIŞIR? ── */
+  { q:"'Sınıflandırma' algoritmalarında YZ ne yapar?", opts:["Verileri sıralar","Verileri kategorilere ayırır","Verileri siler","Veri gönderir"], ans:1, fact:"💡 Sınıflandırma, bir YZ'nın örneğin e-postayı 'spam' ya da 'normal' olarak ayırt etmesidir!" },
+  { q:"Yüz tanıma sistemleri nasıl çalışır?", opts:["Fotoğraf rengi ile","Yüzdeki binlerce noktayı ölçerek","Göz rengi ile","Saç rengi ile"], ans:1, fact:"💡 Yüz tanıma, gözler arası mesafe, burun şekli gibi binlerce noktayı analiz eder!" },
+  { q:"Bir YZ modeli 'doğruluk oranı' ne ifade eder?", opts:["Modelin ne kadar pahalı olduğu","Modelin ne kadar sıklıkla doğru karar verdiği","Modelin hızı","Modelin büyüklüğü"], ans:1, fact:"💡 Doğruluk oranı, modelin test verilerinde kaç tanesini doğru tahmin ettiğini gösterir!" },
+  { q:"Bir YZ'nın 'önyargısı' (bias) neden oluşur?", opts:["Uyku eksikliği","Yetersiz veya dengesiz eğitim verisi","Elektrik kesintisi","Virüs bulaşması"], ans:1, fact:"💡 YZ önyargısı, eğitim verisinin dengesiz ya da eksik olmasından kaynaklanır. Bu büyük bir sorun!" },
+  { q:"'Pekiştirmeli öğrenme' nasıl çalışır?", opts:["Kitap okuyarak","Ödül-ceza sistemiyle deneme yanılma yoluyla","Uyku sırasında","Güneş enerjisiyle"], ans:1, fact:"💡 Pekiştirmeli öğrenme, doğru davranışlar ödüllendirilerek yanlışlar cezalandırılarak çalışır!" },
+  { q:"YZ görüntü tanıma için hangi veri tipini kullanır?", opts:["Ses dosyaları","Etiketlenmiş fotoğraflar","Metin belgeler","Sayı listeleri"], ans:1, fact:"💡 Görüntü tanıma modelleri, 'bu kedi', 'bu köpek' şeklinde etiketlenmiş milyonlarca fotoğrafla eğitilir!" },
+  { q:"'Token' kelimesi YZ dünyasında ne anlama gelir?", opts:["Para birimi","Metnin en küçük işlem birimi (kelime/hece)","Bilgisayar parçası","Güvenlik anahtarı"], ans:1, fact:"💡 Token, büyük dil modellerinin metni işlediği en küçük birimdir. Bir token genellikle bir kelime ya da hecedir!" },
+  { q:"'Parametre' YZ modellerinde ne anlama gelir?", opts:["Yazılım lisansı","Modelin öğrenme sürecinde ayarlanan sayısal değerler","Ekran çözünürlüğü","İnternet hızı"], ans:1, fact:"💡 GPT-4 gibi modellerde yüz milyarlarca parametre var. Ne çok parametre, o kadar güçlü model!" },
+  { q:"Hangi hayvan YZ görüntü tanıma testlerinde sıklıkla kullanılır?", opts:["Aslan","Kedi","Fil","Balık"], ans:1, fact:"💡 'Kedi mi değil mi?' testi, görüntü tanıma YZ modellerinin klasik eğitim problemidir!" },
+  { q:"YZ bir metni anlamak için hangi tekniği kullanır?", opts:["Kelime sayısı","Doğal dil işleme (NLP)","Yazı boyutu analizi","Renk analizi"], ans:1, fact:"💡 NLP (Doğal Dil İşleme), YZ'nın insan dilini anlayıp üretmesini sağlayan teknoloji alanıdır!" },
+  { q:"'Şeffaf YZ' (Explainable AI) ne demektir?", opts:["Renksiz ekran","YZ'nın kararlarını insanların anlayabileceği şekilde açıklaması","Açık kaynak kod","Şeffaf kasa"], ans:1, fact:"💡 Şeffaf YZ, bir kararın neden verildiğini insanlara açıklayabilen sistemdir. Çok önemli bir kavram!" },
+
+  /* ── PROGRAMLAMA TEMELLERİ ── */
+  { q:"Programlama nedir?", opts:["Bir dil öğrenmek","Bilgisayara adım adım talimat vermek","Yazı yazmak","Resim çizmek"], ans:1, fact:"💡 Programlama, bilgisayara ne yapacağını anlatan kodlar yazma sanatıdır!" },
+  { q:"Scratch hangi amaçla kullanılır?", opts:["Müzik dinlemek","Çocuklara görsel programlama öğretmek","Film izlemek","Oyun oynamak"], ans:1, fact:"💡 Scratch, MIT tarafından geliştirilen ve çocuklara programlamayı eğlenceli öğreten ücretsiz bir araçtır!" },
+  { q:"Python hangi alanda en çok kullanılır?", opts:["Grafik tasarım","Yapay zeka ve veri bilimi","Müzik prodüksiyon","Bina tasarımı"], ans:1, fact:"💡 Python, YZ ve veri bilimi projelerinde dünya genelinde en çok tercih edilen programlama dilidir!" },
+  { q:"'Döngü' (loop) programlamada ne işe yarar?", opts:["Programı kapatır","Aynı işlemleri tekrar tekrar çalıştırır","Ekranı karartır","Müzik çalar"], ans:1, fact:"💡 Döngüler, bir görevi belirli koşullar sağlanana kadar tekrar tekrar çalıştırmak için kullanılır!" },
+  { q:"'Hata ayıklama' (debugging) ne demektir?", opts:["Böcekleri bulmak","Koddaki hataları bulmak ve düzeltmek","Yeni özellik eklemek","Programı silmek"], ans:1, fact:"💡 Debug terimi, 1947'de bilgisayara giren gerçek bir böcekten ilham almıştır!" },
+  { q:"'Değişken' (variable) programlamada ne işe yarar?", opts:["Ekran parlaklığını ayarlar","Veri saklamak için kullanılan isimli kutu","Müzik çalar","İnternet bağlar"], ans:1, fact:"💡 Değişken, programa bilgi depolamak için kullanılan isimli bir kutu gibidir!" },
+  { q:"'Eğer-yoksa' (if-else) komutu ne yapar?", opts:["Dosya siler","Koşula göre farklı işlemler yapar","Ekranı kapatır","İnternet keser"], ans:1, fact:"💡 If-else komutu, belirli bir koşul doğruysa bir şey, değilse başka bir şey yapılmasını sağlar!" },
+  { q:"'Fonksiyon' (function) ne işe yarar?", opts:["Ekranı büyütür","Belirli bir görevi yapan tekrar kullanılabilir kod bloğu","Veri siler","Bağlantı keser"], ans:1, fact:"💡 Fonksiyonlar, tekrar kullanmak istediğimiz kod bloklarını paketlememizi sağlar. Kod temiz kalır!" },
+  { q:"Blok tabanlı programlama nedir?", opts:["Bina yapımı","Sürükle-bırak ile kod oluşturma","Matematik hesaplama","Resim boyama"], ans:1, fact:"💡 Scratch gibi araçlar, metin yazmak yerine blokları birleştirerek programlama yapmanızı sağlar!" },
+  { q:"Dünyada kaç tane programlama dili olduğu tahmin edilmektedir?", opts:["Yaklaşık 10","Yaklaşık 50","700'den fazla","Sadece 5"], ans:2, fact:"💡 700'den fazla programlama dili olduğu bilinmektedir. En çok kullanılanlar Python, Java ve JavaScript'tir!" },
+  { q:"'Açık kaynak' (open source) yazılım ne anlama gelir?", opts:["Ücretsiz oyun","Kaynak kodu herkese açık olan yazılım","Bulut uygulaması","Güvenlik yazılımı"], ans:1, fact:"💡 Açık kaynak yazılımlarda kod herkese açıktır; herkes inceleyebilir, katkıda bulunabilir!" },
+
+  /* ── ETİK & DİJİTAL VATANDAŞLIK ── */
+  { q:"YZ etiği açısından hangisi doğrudur?", opts:["YZ her kararı alabilir","İnsanlar YZ kararlarını denetlemelidir","YZ asla kullanılmamalı","YZ sadece oyun oynamalı"], ans:1, fact:"💡 YZ etiğinin temel kuralı: İnsanlar, yapay zeka kararlarını her zaman denetleyebilmelidir!" },
+  { q:"'Dijital ayak izi' ne demektir?", opts:["Bilgisayar ayağıyla yazılan kod","İnternetteki tüm aktivitelerimizin bıraktığı iz","Klavye kısayolu","Ekran görüntüsü"], ans:1, fact:"💡 Dijital ayak izi, internette bıraktığın tüm izlerdir: beğeniler, aramalar, yorumlar!" },
+  { q:"Kişisel verilerin korunması neden önemlidir?", opts:["Verileri daha hızlı yapar","Gizliliği ve güvenliği korur","İnterneti hızlandırır","Ekranı parlaklaştırır"], ans:1, fact:"💡 Kişisel veriler; adın, fotoğrafın, adresin gibi bilgilerdir ve korunması bir haktır!" },
+  { q:"Deepfake nedir?", opts:["Gerçek bir video","YZ ile oluşturulan sahte video veya ses","Bir belgesel","Canlı yayın"], ans:1, fact:"💡 Deepfake, YZ ile oluşturulan gerçekmiş gibi görünen sahte video/sestir. Çok dikkatli olunmalı!" },
+  { q:"İnternette güvenli şifre nasıl olmalıdır?", opts:["123456","Harf, sayı ve sembol içeren uzun şifre","Doğum tarihi","Adın ve soyadın"], ans:1, fact:"💡 Güvenli şifreler büyük-küçük harf, sayı ve sembol içermeli ve tahmin edilemez olmalıdır!" },
+  { q:"'Phishing' (oltalama) saldırısı nedir?", opts:["Balık avlamak","Sahte mesajlarla bilgi çalmaya çalışmak","Yazılım güncellemesi","Oyun hilesi"], ans:1, fact:"💡 Phishing, seni kandırmak için gerçekmiş gibi görünen sahte e-posta ve mesajlar göndermektir!" },
+  { q:"YZ ile oluşturulmuş bir içeriği nasıl anlarsın?", opts:["Rengine bakarsın","Eleştirel düşünür, kaynağı kontrol edersin","Sesine göre anlarsın","Boyutuna bakarsın"], ans:1, fact:"💡 YZ içeriklerini anlamak için eleştirel düşünme, kaynak kontrolü ve sorgulama şarttır!" },
+  { q:"'Telif hakkı' nedir?", opts:["Telefon faturası","Yaratıcı eserlerin sahibini koruyan hukuki hak","İnternet aboneliği","Yazılım lisansı"], ans:1, fact:"💡 Telif hakkı, bir eserin (şarkı, kitap, resim) sahibini korur. Başkasının eserini izinsiz kullanamazsın!" },
+  { q:"Sosyal medyada gördüğün bir haberi paylaşmadan önce ne yapmalısın?", opts:["Hemen paylaşmalısın","Kaynağını kontrol etmeli ve doğrulamalısın","Beğenmeden paylaşmalısın","Sadece arkadaşlarına söylemeli"], ans:1, fact:"💡 Yanlış bilgilerin yayılmasını önlemek için her haberi kaynağından doğrulamak gerekir!" },
+  { q:"YZ'nın yaratabileceği en büyük tehlikelerden biri nedir?", opts:["Çok fazla enerji tüketmesi","Yanlış veya önyargılı kararlar verip insanlara zarar vermesi","Ekranı kırması","İnterneti yavaşlatması"], ans:1, fact:"💡 Önyargılı YZ kararları; işe alım, kredi onayı gibi alanlarda insanlara haksız zarar verebilir!" },
+  { q:"Ödevini YZ'ya tamamen yaptırmak neden yanlıştır?", opts:["YZ yavaş çalışır","Kendi öğrenmeni engeller ve dürüstlük ilkesine aykırıdır","YZ her zaman hatalıdır","YZ Türkçe bilmez"], ans:1, fact:"💡 YZ'yı araç olarak kullanmak doğru, ama kendi öğrenmenden vazgeçmek seni gelişmekten alıkoyar!" },
+  { q:"Bir YZ ırk veya cinsiyet konusunda ayrımcılık yaparsa ne yapılmalıdır?", opts:["Görmezden gelinmeli","YZ düzeltilmeli ve sorumlular hesap vermeli","Daha hızlı çalıştırılmalı","Kapatılmalı ve saklanmalı"], ans:1, fact:"💡 YZ ayrımcılığı ciddi bir sorundur. Tespit edildiğinde şeffaf biçimde düzeltilmeli, sorumlular hesap vermeli!" },
+
+  /* ── ROBOTLAR & OTOMASYON ── */
+  { q:"Endüstriyel robotlar fabrikalarda ne işe yarar?", opts:["Çay demler","Üretim bantlarında tekrarlayan görevleri yerine getirir","Müzik çalar","Toplantı düzenler"], ans:1, fact:"💡 Fabrika robotları, montaj ve boyama gibi tekrarlayan işleri insandan daha hızlı ve hassas yapar!" },
+  { q:"Drone (insansız hava aracı) neye denir?", opts:["Deniz altı","Uzaktan kumandayla ya da YZ ile uçan araç","Uzay roketi","Denizaltı kamerası"], ans:1, fact:"💡 Drone, pilot gerektirmeyen insansız hava aracıdır. Harita çekimi, tarım ve kargoda kullanılır!" },
+  { q:"Tıbbi robotlar hangi işte kullanılır?", opts:["Hasta ziyareti","Hassas ameliyat operasyonlarında","İlaç üretimi","Hastane temizliği"], ans:1, fact:"💡 Da Vinci gibi tıbbi robotlar, cerrahların elleriyle yapamayacağı hassas ameliyatlar yapabilir!" },
+  { q:"Bir robotu 'akıllı' yapan nedir?", opts:["Büyük boyutu","Yapay zeka ve sensörler","Metal malzemesi","Işığı"], ans:1, fact:"💡 Akıllı robotlar, YZ sayesinde çevrelerini algılar, öğrenir ve karar verebilir!" },
+  { q:"Otomasyon ne demektir?", opts:["Elle yapılan iş","İnsansız ve otomatik olarak yapılan iş","Hızlı internet","Büyük fabrika"], ans:1, fact:"💡 Otomasyon, görevlerin insan müdahalesi olmaksızın makineler tarafından yapılmasıdır!" },
+  { q:"'Cobot' ne demektir?", opts:["Bir oyun karakteri","İnsanlarla birlikte çalışan iş birlikçi robot","Uzay robotu","Su altı robotu"], ans:1, fact:"💡 Cobot (işbirlikçi robot), insanlarla aynı ortamda güvenle çalışmak üzere tasarlanmış robottur!" },
+  { q:"Deprem bölgelerinde arama kurtarmada robotlar nasıl yardımcı olur?", opts:["Sinyaller göndererek","İnsanların giremeyeceği alanlara girip hayatta kalanları bularak","Hava durumu ölçerek","Enkaz temizleyerek"], ans:1, fact:"💡 Arama-kurtarma robotları, insanların giremeyeceği dar ya da tehlikeli alanlarda çalışabilir!" },
+
+  /* ── TEKNOLOJİ GENEL KÜLTÜR ── */
+  { q:"'Bulut bilişim' (cloud) ne demektir?", opts:["Hava tahmini","İnternetteki sunucularda veri saklama ve işleme","Bulut fotoğrafı","Hava sensörü"], ans:1, fact:"💡 Bulut bilişim, dosyaları kendi cihazın yerine internet üzerindeki sunucularda saklamaktır!" },
+  { q:"1 gigabyte (GB) kaç megabyte'a (MB) eşittir?", opts:["10 MB","100 MB","1000 MB","1 MB"], ans:2, fact:"💡 1 GB = 1024 MB. Akıllı telefonlardaki depolama kapasitesi genellikle GB cinsinden ölçülür!" },
+  { q:"Wi-Fi ne işe yarar?", opts:["Kablosuz internet bağlantısı sağlar","Telefon şarj eder","Ekran parlaklığı ayarlar","Müzik çalar"], ans:0, fact:"💡 Wi-Fi, kablo kullanmadan cihazları internete bağlamak için kullanılan kablosuz ağ teknolojisidir!" },
+  { q:"QR kod ne işe yarar?", opts:["Sadece süsleme","Hızlıca web sitesi veya bilgiye bağlantı sağlar","Fotoğraf filtresi","Müzik çalar"], ans:1, fact:"💡 QR kod, kare şeklindeki sembol tarandığında web sitesi ve menü gibi bilgilere hızlı erişim sağlar!" },
+  { q:"GPS ne için kullanılır?", opts:["Müzik indirmek","Konum belirleme ve navigasyon","Fotoğraf çekmek","E-posta göndermek"], ans:1, fact:"💡 GPS (Küresel Konumlama Sistemi), uydu sinyalleriyle tam konumunu belirler ve yol tarif eder!" },
+  { q:"'Nesnelerin İnterneti' (IoT) ne demektir?", opts:["Oyuncakların interneti","Günlük eşyaların internete bağlanması","Sadece telefon bağlantısı","Sosyal medya"], ans:1, fact:"💡 IoT, buzdolabı ve termostat gibi ev eşyalarının internete bağlanıp birbiriyle konuşmasıdır!" },
+  { q:"Dijital dünyada 'pixel' nedir?", opts:["Bir ses birimi","Ekrandaki en küçük renkli nokta","Bir ağırlık ölçüsü","İnternet hızı birimi"], ans:1, fact:"💡 Piksel, dijital ekranların yapı taşıdır. 4K ekranda yaklaşık 8 milyon piksel bulunur!" },
+  { q:"Sanal gerçeklik (VR) nedir?", opts:["Gerçek dünyanın fotoğrafı","Bilgisayar ortamında oluşturulan sürükleyici 3D dünya","Sosyal medya platformu","Video görüşme"], ans:1, fact:"💡 VR gözlüğü takınca tamamen bilgisayarın yarattığı bir dünyaya dalarsın. YZ ile daha da gelişiyor!" },
+  { q:"'Artırılmış gerçeklik' (AR) neye denir?", opts:["Tamamen sanal dünya","Gerçek dünyaya dijital öğeler eklemek","Fotoğraf filtresi","3D film"], ans:1, fact:"💡 AR, gerçek dünyanın üzerine dijital bilgi ya da görüntüler ekler. Pokemon GO, AR kullanan uygulamadır!" },
+  { q:"Sosyal medya algoritmaları ne yapar?", opts:["Rastgele içerik gösterir","İlgi alanlarına göre içerik sıralar","İçerik yükler","Kullanıcıları bloke eder"], ans:1, fact:"💡 Sosyal medya algoritmaları, seni en uzun süre platformda tutacak içerikleri YZ ile seçer!" },
+  { q:"'Bant genişliği' (bandwidth) ne anlama gelir?", opts:["Kablo kalınlığı","Belirli sürede taşınabilecek maksimum veri miktarı","Ekran boyutu","Wi-Fi mesafesi"], ans:1, fact:"💡 Bant genişliği ne kadar büyükse internet o kadar hızlı! Mbps gibi birimlerle ölçülür." },
+  { q:"Akıllı telefonun 'beyni' ne olarak adlandırılır?", opts:["Batarya","İşlemci (CPU/SoC)","Ekran","Hoparlör"], ans:1, fact:"💡 Akıllı telefonun 'beyni' işlemcidir. Tüm hesaplamaları o yapar!" },
+  { q:"Bir 'sensör' ne yapar?", opts:["Müzik çalar","Çevreden veri toplar (ışık, sıcaklık, hareket vb.)","Görüntü gösterir","İnternet bağlar"], ans:1, fact:"💡 Sensörler çevreden veri toplar. Robotlar ve akıllı cihazlar dünyayı sensörlerle algılar!" },
+  { q:"'Veri bilimi' (data science) ne ile ilgilenir?", opts:["Laboratuvar deneyleri","Veriden anlamlı bilgi ve içgörü çıkarmak","Su altı araştırmaları","Uzay keşfi"], ans:1, fact:"💡 Veri bilimciler, büyük veri setlerini analiz ederek gizli kalıplar ve içgörüler keşfeder!" },
+
+  /* ── YZ ETİĞİ & FELSEFE ── */
+  { q:"'Yapay genel zeka' (AGI) ne anlama gelir?", opts:["Belirli işlerde uzman YZ","İnsan gibi her alanda düşünebilen YZ","Robotik sistem","Mobil uygulama"], ans:1, fact:"💡 AGI, insanlar gibi her konuda düşünebilen, öğrenebilen YZ'dır. Henüz var olmadığı kabul edilir!" },
+  { q:"YZ kullanan bir şirketin hangi sorumluluğu vardır?", opts:["Yok, YZ her şeyi halleder","Sistemin adil, güvenli ve şeffaf olmasını sağlamak","Sadece kâr etmek","YZ'yı gizli tutmak"], ans:1, fact:"💡 Şirketler, YZ sistemlerinin adil, şeffaf ve insan haklarına saygılı olmasından sorumludur!" },
+  { q:"Hangisi doğru bir YZ kullanım ilkesidir?", opts:["YZ her zaman haklıdır","YZ insanların işini kolaylaştırmalı, onlara zarar vermemeli","YZ tüm kararları vermeli","YZ gizli tutulmalıdır"], ans:1, fact:"💡 Sorumlu YZ, insanların hayatını iyileştirmeyi hedefler ve zarar vermekten kaçınır!" },
+  { q:"'Yapay zeka kışı' ne demektir?", opts:["Kışın çalışmayan YZ","YZ araştırmalarının duraksadığı dönem","Soğuk havada YZ","Kar altındaki bilgisayar"], ans:1, fact:"💡 Tarihte iki kez 'YZ kışı' yaşandı: 1974-80 ve 1987-93. Fonlar kesilip ilgi azaldı!" },
+
+  /* ── OKUL & ÖĞRENME ── */
+  { q:"YZ öğrencilere nasıl yardımcı olabilir?", opts:["Ödevi kendisi yaparak","Kişiselleştirilmiş öğrenme deneyimi sunarak","Sınav sorularını sızdırarak","Okula götürerek"], ans:1, fact:"💡 YZ, her öğrencinin öğrenme hızını analiz ederek kişiye özel ders planı oluşturabilir!" },
+  { q:"YZ matematik problemlerinde nasıl yardımcı olabilir?", opts:["Sadece toplama yapabilir","Adım adım çözüm göstererek anlaman için rehberlik eder","Sınavda kopya çeker","Problemi siler"], ans:1, fact:"💡 YZ, matematik problemlerini adım adım açıklayarak anlaman için harika bir öğrenme aracıdır!" },
+  { q:"Bir yapay zekayla konuşurken hangi bilgileri paylaşmamalısın?", opts:["Favori rengini","Ev adresi, telefon ve şifre gibi kişisel bilgiler","Sevdiğin dersi","Hava durumunu"], ans:1, fact:"💡 YZ sohbetlerine ev adresi, şifre ve telefon numarası gibi kişisel bilgilerini asla yazma!" },
+  { q:"YZ bir dili öğrenmene nasıl yardımcı olabilir?", opts:["Hiç yardımcı olamaz","Konuşma pratiği yaparak ve anında düzelterek","Sadece sözlük olarak","Sadece gramer kitabı olarak"], ans:1, fact:"💡 YZ dil öğrenme uygulamaları (Duolingo gibi), kişiselleştirilmiş egzersizlerle hızlı öğrenmeni sağlar!" },
+  { q:"Kütüphanelerde YZ nasıl kullanılır?", opts:["Kitap yakmak için","Kitap öneri sistemleri ve katalog yönetimi","Kütüphanecileri işten çıkarmak","Kopyalama makinesi olarak"], ans:1, fact:"💡 YZ, kütüphanelerde okuma alışkanlıklarına göre kitap önerir ve katalogları düzenler!" },
+
+  /* ── EĞLENCELİ YZ BİLGİLERİ ── */
+  { q:"İnsan beyni kaç nöron içerir?", opts:["Yaklaşık 1 bin","Yaklaşık 86 milyar","Yaklaşık 1 milyon","Yaklaşık 1 trilyon"], ans:1, fact:"💡 İnsan beyninde yaklaşık 86 milyar nöron vardır. Yapay sinir ağları bundan ilham alır!" },
+  { q:"Bir bilgisayar işlemcisi saniyede kaç işlem yapabilir?", opts:["Binlerce","Milyonlarca","Milyarlarca","Sadece yüzlerce"], ans:2, fact:"💡 Modern işlemciler saniyede milyarlarca işlem yapabilir. YZ hesaplamaları bunu kullanır!" },
+  { q:"YZ bir sanat eseri yaratabilir mi?", opts:["Hayır, sanat sadece insana özgüdür","Evet, resim müzik ve şiir üretebilir","Sadece müzik yapabilir","Sadece renkleme yapabilir"], ans:1, fact:"💡 DALL-E, Midjourney gibi YZ modelleri resim, Suno müzik, GPT şiir üretebilir. Sanat tartışılıyor!" },
+  { q:"YZ hangi dilde programlanabilir?", opts:["Sadece İngilizce","Python, R, Java gibi birçok dil","Sadece Çince","Sadece Almanca"], ans:1, fact:"💡 YZ sistemleri Python, R, Java, C++ gibi birçok programlama diliyle geliştirilebilir!" },
+  { q:"Aşağıdakilerden hangisi YZ'nın güçlü olduğu bir alandır?", opts:["Gerçek duygu hissetmek","Büyük veri içinde kalıp bulmak","Mantıklı tartışmak","Ahlaki karar vermek"], ans:1, fact:"💡 YZ, milyonlarca veri içinde kalıpları bulmakta insanı geçer. Bu onun süper gücüdür!" },
+  { q:"YZ'nın gelişmesiyle hangi yeni kariyer alanları ortaya çıkmaktadır?", opts:["Sadece mühendislik","Veri bilimi, YZ etiği, insan-makine etkileşimi","Sadece doktorluk","Sadece öğretmenlik"], ans:1, fact:"💡 YZ, veri bilimi, etik uzmanlığı ve insan-bilgisayar etkileşimi gibi yeni kariyer alanları doğuruyor!" },
+  { q:"Büyük YZ eğitimleri ne kadar enerji tüketir?", opts:["Bir ampul kadar","Büyük bir şehir kadar enerji","Bir ev kadar","Bir okul kadar"], ans:1, fact:"💡 Büyük YZ eğitimleri devasa enerji tüketir! Bu yüzden sürdürülebilir enerji çok önemlidir." },
+  { q:"ChatGPT gibi büyük dil modelleri (LLM) ne yapar?", opts:["Fotoğraf çeker","Metin anlayıp üretir","Müzik besteler","Video oynatır"], ans:1, fact:"💡 ChatGPT gibi modeller, milyarlarca metin okuyarak insan gibi yazı yazmayı öğrenir!" },
+  { q:"Hangisi 'makine öğrenmesi' örneğidir?", opts:["Kapı kilidi","E-postaların spam klasörüne gitmesi","Lamba düğmesi","Kalem silgi"], ans:1, fact:"💡 Spam filtresi, makine öğrenmesi ile çalışır — gereksiz mailleri tanımayı öğrenir!" },
+
+  /* ── EK SORULAR ── */
+  { q:"'Makine çevirisi' ne demektir?", opts:["Elle çeviri yapmak","YZ ile dilden dile otomatik çeviri","Makine talimatı çevirisi","Teknik belge çevirisi"], ans:1, fact:"💡 Makine çevirisi, metni bir dilden başka bir dile otomatik olarak çeviren YZ sistemidir!" },
+  { q:"YZ ses tanıma neye yarar?", opts:["Ses düzeyini ölçer","Konuşmayı metne dönüştürür","Müzik kaydeder","Gürültüyü arttırır"], ans:1, fact:"💡 Ses tanıma (Speech-to-Text), söylediklerini yazıya döken YZ teknolojisidir. Siri bunu kullanır!" },
+  { q:"'Öneri sistemi' (recommendation system) ne yapar?", opts:["Ürün fiyatlandırır","Kullanıcının ilgisine göre içerik/ürün önerir","Sipariş tamamlar","Depo yönetir"], ans:1, fact:"💡 Amazon, YouTube, Netflix gibi devler, sana özel öneri için YZ tabanlı öneri sistemi kullanır!" },
+  { q:"YZ ile tıpta 'erken teşhis' nasıl yapılır?", opts:["Sezgi ile","Görüntüleri ve verileri analiz ederek hastalık belirtisi tespit eder","İlaç vererek","Ameliyatla"], ans:1, fact:"💡 YZ, tümör gibi hastalıkları röntgen ve MR görüntülerinde doktorlardan daha hızlı tespit edebilir!" },
+  { q:"Bilgisayarlar 'ikili sistem' (binary) kullanır. Bu ne demektir?", opts:["İki bilgisayar birlikte çalışır","Yalnızca 0 ve 1 rakamlarıyla her şeyi ifade eder","İki kullanıcı aynı anda giriş yapar","Çift ekran kullanımı"], ans:1, fact:"💡 Bilgisayarlar, her şeyi sadece 0 ve 1'lerle ifade eder. Bu ikili sisteme 'binary' denir!" },
+  { q:"'Doğal dil işleme' (NLP) hangi problemi çözer?", opts:["Matematik hesaplama","İnsan dilini anlama ve işleme","Görüntü renklendirme","Ses düzenleme"], ans:1, fact:"💡 NLP, bilgisayarların insan dilini (Türkçe, İngilizce vb.) anlamasını ve üretmesini sağlar!" },
+  { q:"Akıllı ev cihazları (termostat, lamba) nasıl çalışır?", opts:["Sadece düğmeyle","Sensörler, internet ve YZ algoritmaları ile","Ses dalgaları ile","Güneş ışığı ile"], ans:1, fact:"💡 Akıllı ev cihazları, YZ ve sensörler sayesinde alışkanlıklarını öğrenerek otomatik ayarlanır!" },
+  { q:"'Veri madenciliği' (data mining) ne demektir?", opts:["Toprak altında veri aramak","Büyük veri setlerinden anlamlı kalıplar çıkarmak","Madende çalışmak","Bilgisayar parçası üretmek"], ans:1, fact:"💡 Veri madenciliği, büyük veri yığınlarında gizli ilişkiler ve kalıplar bulmak için kullanılır!" },
+  { q:"'Bulut depolama' servislerine örnek nedir?", opts:["Excel","Google Drive / iCloud / OneDrive","Kelime işlemci","Hesap makinesi"], ans:1, fact:"💡 Google Drive, iCloud ve OneDrive, dosyaları internetteki sunucularda saklayan bulut depolama servisleridir!" },
+  { q:"YZ ile müzik besteleme yapan araçlara örnek nedir?", opts:["Spotify","Suno / Udio gibi YZ müzik araçları","Apple Music","Deezer"], ans:1, fact:"💡 Suno ve Udio gibi YZ araçları, kısa bir açıklama yazman yeterli; sana müzik besteliyor!" },
+  { q:"'Siber zorbalık' nedir?", opts:["Bilgisayar oyunlarında rekabet","İnternette başkalarına kasıtlı zarar vermek","Bilgisayarla spor yapmak","Oyun hilesi"], ans:1, fact:"💡 Siber zorbalık, internet ve sosyal medya üzerinden başkalarını rahatsız eden, hakaret eden davranıştır!" },
+  { q:"YZ'nın yarattığı eserin telif hakkı kime aittir?", opts:["Kullanıcıya","Tartışmalı, henüz netleşmemiş bir konu","YZ'ya","Devlete"], ans:1, fact:"💡 YZ'nın yarattığı eserlerin telif hakkı, dünyada hâlâ tartışılan önemli bir hukuki konudur!" },
+  { q:"'İşlemci' (CPU) ne işe yarar?", opts:["Ekranı aydınlatır","Tüm hesaplamaları ve komutları işler","Veri depolar","İnternete bağlar"], ans:1, fact:"💡 CPU, bilgisayarın beynidir. Tüm program komutlarını ve hesaplamaları saniyede milyarlarca işler!" },
+  { q:"Hangi oyun motoru YZ ile NPC karakterler yaratmakta kullanılır?", opts:["Sadece Minecraft","Unity ve Unreal Engine gibi araçlar","Excel","PowerPoint"], ans:1, fact:"💡 Unity ve Unreal Engine, YZ ile gerçekçi davranışlar sergileyen oyun karakterleri oluşturmak için kullanılır!" },
+  { q:"'Veri gizliliği' (data privacy) neden önemlidir?", opts:["Veriler daha hızlı çalışır","Kişisel bilgilerinin izinsiz kullanılmasını önler","İnternet hızlanır","Telefon şarj olur"], ans:1, fact:"💡 Veri gizliliği, adın, konumun ve alışkanlıklarının senden izin almadan kullanılmasını engeller!" },
+  { q:"Türkiye'de 'KVKK' ne anlama gelir?", opts:["Kişisel Verileri Koruma Kanunu","Kamu Veri Kayıt Kurumu","Kamuya Veri Katkı Kuralı","Kriptografi Veri Koruma Kurumu"], ans:0, fact:"💡 KVKK, Türkiye'de kişisel verilerin korunmasını düzenleyen 2016 tarihli kanundur!" },
+  { q:"'Siber güvenlik' uzmanı ne iş yapar?", opts:["Oyun programcısı","Dijital sistemleri saldırılardan korur","Grafik tasarımcı","Web sitesi kurar"], ans:1, fact:"💡 Siber güvenlik uzmanları, bilgisayar sistemlerini kötü niyetli saldırılardan ve hacklerden korur!" },
+  { q:"'Metaverse' nedir?", opts:["Bir oyun markası","Sanal ve fiziksel dünyanın birleştiği dijital evren","Bir sosyal medya uygulaması","Bir internet tarayıcısı"], ans:1, fact:"💡 Metaverse, VR/AR teknolojileri ve YZ ile oluşturulan sürükleyici dijital dünyaları tanımlar!" },
+  { q:"'Blockchain' teknolojisi ne için kullanılır?", opts:["Oyun geliştirme","Değiştirilemez kayıt tutma ve güvenli işlemler","Web sitesi yapımı","Video düzenleme"], ans:1, fact:"💡 Blockchain, verilerin değiştirilemez biçimde zincirleme kaydedildiği güvenli bir dağıtık sistemdir!" },
+  { q:"'Artırılmış gerçeklik' (AR) gözlüğünde ne görürsün?", opts:["Sadece gerçek dünya","Gerçek dünya üzerine bindirilen dijital bilgiler","Sadece sanal dünya","Karanlık bir ekran"], ans:1, fact:"💡 AR gözlüğünde gerçek dünyayı görürken üzerine dijital notlar, yönler veya animasyonlar eklenir!" },
+  { q:"Yapay zeka bir şiir yazabilir mi?", opts:["Hayır, şiir sadece insana özgüdür","Evet, YZ şiir de yazabilir","Sadece uyaklı şiir","Sadece İngilizce şiir"], ans:1, fact:"💡 ChatGPT ve benzeri dil modelleri, istediğin konuda ve tarzda şiir yazabilir!" },
+  { q:"'5G' teknolojisi YZ'ya nasıl katkı sağlar?", opts:["YZ'yı yavaşlatır","Çok daha hızlı veri aktarımıyla YZ uygulamalarını güçlendirir","YZ'yı kapatır","Enerji tasarrufu sağlar"], ans:1, fact:"💡 5G'nin düşük gecikmesi ve yüksek hızı, gerçek zamanlı YZ uygulamaları için kritik öneme sahiptir!" },
+  { q:"Oyun oynamayı öğrenen YZ'ya örnek nedir?", opts:["Siri","AlphaGo ve OpenAI Five","Google Maps","Alexa"], ans:1, fact:"💡 AlphaGo (satranç/Go) ve OpenAI Five (Dota 2), binlerce saatte kendi kendine oynayarak ustalık kazanan YZ'lardır!" },
+  { q:"'Sürdürülebilir YZ' neden önemlidir?", opts:["YZ daha pahalı olsun diye","YZ'nın enerji tüketimini azaltmak ve çevreye zararını önlemek","YZ daha yavaş çalışsın diye","Daha az veri kullansın diye"], ans:1, fact:"💡 YZ eğitimi çok enerji tüketir. Yeşil enerji kullanmak ve modelleri optimize etmek çevreyi korur!" },
+  { q:"'Yapay zeka asistanı' kullanırken dikkat edilmesi gereken şey nedir?", opts:["Ona her şeyi söylemek","Paylaştığın bilgileri ve doğruluğunu kontrol etmek","Asla kullanmamak","Sadece matematik sormak"], ans:1, fact:"💡 YZ asistanlarına kişisel bilgi verme; verdikleri yanıtları her zaman eleştirel gözle değerlendir!" },
+  { q:"YZ bir harita uygulamasında nasıl çalışır?", opts:["Sadece rota gösterir","Trafik verisi, hız ve geçmiş örüntüleri analiz ederek en iyi rotayı bulur","Sadece adres arar","Sadece GPS kullanır"], ans:1, fact:"💡 Google Maps gibi uygulamalar, gerçek zamanlı trafik, kaza ve yol verilerini YZ ile analiz eder!" },
+  { q:"'Dil modeli' hangi göreve uygundur?", opts:["Fotoğraf düzenleme","Metin anlama, çeviri, özetleme ve soru cevaplama","Müzik üretme","Video düzenleme"], ans:1, fact:"💡 GPT gibi dil modelleri; metin yazma, çeviri, özetleme ve soru yanıtlama gibi görevleri üstlenir!" },
+  { q:"Bir YZ modeli test edilirken 'test seti' ne işe yarar?", opts:["Modeli eğitmek için","Modelin daha önce görmediği verilerle performansını ölçmek için","Modeli silmek için","Model büyüklüğünü küçültmek için"], ans:1, fact:"💡 Test seti, YZ modelinin gerçek dünyada ne kadar iyi çalışacağını ölçmek için kullanılan ayrılmış veridir!" },
+
+];
+
+
+/* ══════════════════════════════════════════════════
+   LEADERBOARD (localStorage)
+══════════════════════════════════════════════════ */
+const LB_KEY = 'aib-quiz-v2';
+let lastEntryIdx = -1;
+
+function getBoard()    { return JSON.parse(localStorage.getItem(LB_KEY) || '[]'); }
+function saveBoard(b)  { localStorage.setItem(LB_KEY, JSON.stringify(b)); }
+
+function addEntry(name, score, correct, wrong) {
+  const board = getBoard();
+  const wasTopScore = board.length === 0 || score > board[0].score;
+  const date  = new Date().toLocaleDateString('tr-TR');
+  const entry = { name, score, correct, wrong, date, _new: true };
+  board.push(entry);
+  board.sort((a, b) => b.score - a.score);
+  const top = board.slice(0, 15);
+  lastEntryIdx = top.findIndex(e => e._new);
+  saveBoard(top.map(({ _new, ...rest }) => rest));
+  return { rank: lastEntryIdx + 1, isNew: wasTopScore };
+}
+
+function clearBoard() {
+  if (!confirm('Liderlik tablosunu silmek istediğine emin misin?')) return;
+  localStorage.removeItem(LB_KEY);
+  lastEntryIdx = -1;
+  renderBoard();
+}
+
+/* ══════════════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════════════ */
+let playerName = '';
+let questions  = [];
+let qIdx       = 0;
+let score      = 0;
+let combo      = 0;
+let bestCombo  = 0;
+let correctCnt = 0;
+let wrongCnt   = 0;
+let timeLeft   = 15;
+let timerId    = null;
+let answered   = false;
+
+const TIMER_MAX  = 15;
+const Q_COUNT    = 12;
+const CIRC       = 276.46;
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+function goIntro() { show('s-intro'); }
+function goBoard() { renderBoard(); show('s-board'); }
+
+/* ══════════════════════════════════════════════════
+   GAME START
+══════════════════════════════════════════════════ */
+function startGame() {
+  const val = document.getElementById('nameInput').value.trim();
+  if (!val) { document.getElementById('nameInput').focus(); return; }
+  playerName = val;
+
+  questions = [...QB].sort(() => Math.random() - .5).slice(0, Q_COUNT);
+  qIdx = 0; score = 0; combo = 0; bestCombo = 0;
+  correctCnt = 0; wrongCnt = 0;
+
+  show('s-quiz');
+  renderQuestion();
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER QUESTION
+══════════════════════════════════════════════════ */
+function renderQuestion() {
+  const q = questions[qIdx];
+
+  // HUD
+  document.getElementById('hudScore').textContent = '⭐ ' + score;
+  document.getElementById('hudQ').textContent     = `${qIdx + 1} / ${Q_COUNT}`;
+  updateComboUI();
+
+  // Progress bar
+  document.getElementById('progFill').style.width = (qIdx / Q_COUNT * 100) + '%';
+
+  // Question card
+  const qCard = document.getElementById('qCard');
+  qCard.textContent = q.q;
+  qCard.classList.remove('shake');
+
+  // Answer buttons
+  const grid = document.getElementById('ansGrid');
+  grid.innerHTML = '';
+  q.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className   = 'ans-btn';
+    b.textContent = opt;
+    b.onclick     = () => pickAnswer(i);
+    grid.appendChild(b);
+  });
+
+  // Fact box
+  document.getElementById('factBox').classList.remove('show');
+  document.getElementById('factBox').textContent = '';
+
+  // Timer
+  timeLeft = TIMER_MAX;
+  answered = false;
+  updateTimerUI();
+  clearInterval(timerId);
+  timerId = setInterval(tick, 100);
+}
+
+/* ══════════════════════════════════════════════════
+   TIMER
+══════════════════════════════════════════════════ */
+function tick() {
+  timeLeft -= .1;
+  if (timeLeft <= 0) { timeLeft = 0; clearInterval(timerId); if (!answered) timeUp(); }
+  updateTimerUI();
+  const t = Math.ceil(timeLeft);
+  if (timeLeft <= 5 && !answered && Math.abs(timeLeft - t) < .12) sfx.tick();
+}
+
+function updateTimerUI() {
+  const t    = Math.ceil(timeLeft);
+  const num  = document.getElementById('timerNum');
+  const ring = document.getElementById('timerRing');
+  num.textContent = t;
+  ring.style.strokeDashoffset = CIRC * (1 - timeLeft / TIMER_MAX);
+
+  if (timeLeft <= 5)       { ring.style.stroke = '#EF4444'; num.style.color = '#EF4444'; }
+  else if (timeLeft <= 9)  { ring.style.stroke = '#F59E0B'; num.style.color = '#F59E0B'; }
+  else                     { ring.style.stroke = '#06B6D4'; num.style.color = ''; }
+}
+
+function timeUp() {
+  answered = true;
+  wrongCnt++;
+  combo = 0;
+  updateComboUI();
+  document.querySelectorAll('.ans-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === questions[qIdx].ans) b.classList.add('correct');
+  });
+  showFact('⏰ Süre doldu! ' + questions[qIdx].fact);
+  flash('r'); sfx.wrong();
+  setTimeout(advance, 2300);
+}
+
+/* ══════════════════════════════════════════════════
+   PICK ANSWER
+══════════════════════════════════════════════════ */
+function pickAnswer(idx) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerId);
+
+  const q    = questions[qIdx];
+  const btns = document.querySelectorAll('.ans-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if (idx === q.ans) {
+    btns[idx].classList.add('correct');
+    correctCnt++;
+    combo++;
+    if (combo > bestCombo) bestCombo = combo;
+
+    const timeBonus = Math.round(timeLeft * 10);
+    const mult      = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
+    const pts       = Math.round((100 + timeBonus) * mult);
+    score += pts;
+
+    document.getElementById('hudScore').textContent = '⭐ ' + score;
+    updateComboUI();
+
+    const comboMsg = combo >= 3 ? ` 🔥 ${combo} COMBO!` : '';
+    showFact(`✅ Doğru! +${pts} puan${comboMsg}\n${q.fact}`);
+    flash('g'); sfx.correct();
+    if (combo >= 3) sfx.combo();
+    burst();
+  } else {
+    btns[idx].classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    wrongCnt++;
+    combo = 0;
+    updateComboUI();
+    document.getElementById('qCard').classList.add('shake');
+    showFact(q.fact);
+    flash('r'); sfx.wrong();
+  }
+
+  setTimeout(advance, 2100);
+}
+
+function advance() {
+  qIdx++;
+  if (qIdx >= Q_COUNT) endGame();
+  else renderQuestion();
+}
+
+/* ══════════════════════════════════════════════════
+   UI HELPERS
+══════════════════════════════════════════════════ */
+function updateComboUI() {
+  const pill = document.getElementById('comboPill');
+  if (combo >= 2) {
+    pill.textContent = `🔥 ${combo}× Combo`;
+    pill.classList.add('show');
+  } else {
+    pill.classList.remove('show');
+  }
+}
+
+function showFact(text) {
+  const fb = document.getElementById('factBox');
+  fb.textContent = text;
+  fb.classList.add('show');
+}
+
+function flash(cls) {
+  const el = document.getElementById('flash');
+  el.className = cls;
+  setTimeout(() => el.className = '', 600);
+}
+
+function burst() {
+  const c = document.getElementById('particles');
+  const cols = ['#10B981','#F59E0B','#8B5CF6','#06B6D4','#F97316','#EC4899'];
+  for (let i = 0; i < 22; i++) {
+    const p    = document.createElement('div');
+    p.className = 'pt';
+    const sz  = 6 + Math.random() * 9;
+    const dx  = (Math.random() - .5) * 340;
+    const dy  = (Math.random() - .5) * 320 - 40;
+    const dur = .55 + Math.random() * .45;
+    p.style.cssText = `
+      width:${sz}px; height:${sz}px;
+      background:${cols[Math.floor(Math.random()*cols.length)]};
+      left:50%; top:50%;
+      --dx:${dx}px; --dy:${dy}px;
+      animation-duration:${dur}s;
+    `;
+    c.appendChild(p);
+    setTimeout(() => p.remove(), dur * 1000 + 100);
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   END GAME
+══════════════════════════════════════════════════ */
+function endGame() {
+  clearInterval(timerId);
+
+  const { rank, isNew } = addEntry(playerName, score, correctCnt, wrongCnt);
+
+  const pct = correctCnt / Q_COUNT;
+  let robot, grade;
+  if      (pct >= .9)  { robot='🤩'; grade='YZ Dahisi! Olağanüstü!'; }
+  else if (pct >= .7)  { robot='😎'; grade='YZ Uzmanı! Harika!'; }
+  else if (pct >= .5)  { robot='😊'; grade='YZ Öğrencisi! İyi!'; }
+  else                 { robot='💪'; grade='Pratik yap, uzman ol!'; }
+
+  document.getElementById('resRobot').textContent = robot;
+  document.getElementById('resGrade').textContent = grade;
+  document.getElementById('stC').textContent      = correctCnt;
+  document.getElementById('stW').textContent      = wrongCnt;
+  document.getElementById('stB').textContent      = '×' + bestCombo;
+
+  const medals = ['🥇','🥈','🥉'];
+  const medal  = medals[rank - 1] || '#' + rank;
+  document.getElementById('rankStrip').textContent =
+    `${medal} ${playerName} — ${rank}. sıra`;
+
+  // New record
+  document.getElementById('newRecord').classList.toggle('show', isNew);
+
+  // Score count-up animation
+  document.getElementById('resScore').textContent = 0;
+  let displayed = 0;
+  const step = Math.max(1, Math.ceil(score / 35));
+  const ticker = setInterval(() => {
+    displayed = Math.min(displayed + step, score);
+    document.getElementById('resScore').textContent = displayed;
+    if (displayed >= score) clearInterval(ticker);
+  }, 38);
+
+  show('s-result');
+  burst();
+  if (isNew) { sfx.record(); setTimeout(burst, 500); }
+  else sfx.end();
+}
+
+/* ══════════════════════════════════════════════════
+   LEADERBOARD RENDER
+══════════════════════════════════════════════════ */
+function renderBoard() {
+  const board  = getBoard();
+  const list   = document.getElementById('boardList');
+  if (!board.length) {
+    list.innerHTML = '<div class="board-empty">🚀 Henüz kayıt yok. İlk sen ol!</div>';
+    return;
+  }
+  const medals = ['🥇','🥈','🥉'];
+  list.innerHTML = board.map((e, i) => `
+    <div class="board-row ${i === lastEntryIdx ? 'me' : ''}">
+      <div class="bd-rank">${medals[i] ?? (i + 1) + '.'}</div>
+      <div class="bd-name">${e.name}</div>
+      <div class="bd-score">⭐ ${e.score}</div>
+      <div class="bd-date">${e.date}</div>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════════════
+   KEYBOARD
+══════════════════════════════════════════════════ */
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startGame();
+});
+</script>
+</body>
+</html>
