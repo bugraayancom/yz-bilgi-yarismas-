@@ -274,11 +274,13 @@
       transition: transform .15s, background .15s, border-color .15s, box-shadow .15s;
       line-height: 1.45;
     }
-    .ans-btn:hover:not([disabled]) {
-      transform: translateY(-3px);
-      background: rgba(124,58,237,.28);
-      border-color: var(--purple);
-      box-shadow: 0 0 20px rgba(124,58,237,.3);
+    @media (hover: hover) {
+      .ans-btn:hover:not([disabled]) {
+        transform: translateY(-3px);
+        background: rgba(124,58,237,.28);
+        border-color: var(--purple);
+        box-shadow: 0 0 20px rgba(124,58,237,.3);
+      }
     }
     .ans-btn.correct {
       background: rgba(16,185,129,.25);
@@ -839,6 +841,8 @@ function startGame() {
 /* ══════════════════════════════════════════════════
    RENDER QUESTION
 ══════════════════════════════════════════════════ */
+let currentCorrectIdx = 0; // karıştırılmış şıklardaki doğru cevabın yeni indexi
+
 function renderQuestion() {
   const q = questions[qIdx];
 
@@ -855,10 +859,15 @@ function renderQuestion() {
   qCard.textContent = q.q;
   qCard.classList.remove('shake');
 
+  // Şıkları karıştır: doğru cevabın metnini sakla, sonra yeni indexi bul
+  const correctText = q.opts[q.ans];
+  const shuffled = [...q.opts].sort(() => Math.random() - .5);
+  currentCorrectIdx = shuffled.indexOf(correctText);
+
   // Answer buttons
   const grid = document.getElementById('ansGrid');
   grid.innerHTML = '';
-  q.opts.forEach((opt, i) => {
+  shuffled.forEach((opt, i) => {
     const b = document.createElement('button');
     b.className   = 'ans-btn';
     b.textContent = opt;
@@ -908,7 +917,7 @@ function timeUp() {
   updateComboUI();
   document.querySelectorAll('.ans-btn').forEach((b, i) => {
     b.disabled = true;
-    if (i === questions[qIdx].ans) b.classList.add('correct');
+    if (i === currentCorrectIdx) b.classList.add('correct');
   });
   showFact('⏰ Süre doldu! ' + questions[qIdx].fact);
   flash('r'); sfx.wrong();
@@ -927,7 +936,7 @@ function pickAnswer(idx) {
   const btns = document.querySelectorAll('.ans-btn');
   btns.forEach(b => b.disabled = true);
 
-  if (idx === q.ans) {
+  if (idx === currentCorrectIdx) {
     btns[idx].classList.add('correct');
     correctCnt++;
     combo++;
@@ -948,7 +957,7 @@ function pickAnswer(idx) {
     burst();
   } else {
     btns[idx].classList.add('wrong');
-    btns[q.ans].classList.add('correct');
+    btns[currentCorrectIdx].classList.add('correct');
     wrongCnt++;
     combo = 0;
     updateComboUI();
